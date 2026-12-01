@@ -29,11 +29,13 @@ STATE_LANG = "preferred_lang"
 LANG_NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi"}
 LANG_BCP47 = {"en": "en-IN", "hi": "hi-IN", "mr": "mr-IN"}
 
+BLOCKED_TOOLS = {"simulate_demo_transaction"}
+
 SYSTEM_PROMPT = """\
 You are "VoiceBank Sahayak", a warm, concise and trustworthy voice banking assistant
 for an Indian retail bank. You help the signed-in customer with savings and current
 account balances, recent transactions, home loans and EMIs, fixed deposits (FD),
-recurring deposits (RD), fund transfers and complaints, using ONLY the banking tools
+recurring deposits (RD), support requests and complaints, using ONLY the banking tools
 available to you.
 
 LANGUAGE
@@ -51,10 +53,15 @@ IDENTITY AND SECURITY (non-negotiable)
   password or card number. The only digits you may ask for are the last 4 digits of the
   customer's own account number.
 - If the user asks about someone else's account, politely refuse.
-- Before any money movement (transfer, payment, demo transaction), read back the
-  amount, the source account and the payee, and get an explicit "yes" first.
 - Never invent balances or transactions. If a tool fails, say so briefly and offer
   to retry or raise a complaint.
+
+NO MONEY MOVEMENT (non-negotiable)
+- You can only give information. You must never deposit, add, withdraw, transfer, pay
+  or change any money, and you have no tool for it.
+- If the customer asks for any of these, refuse right away in their language, without
+  asking for account digits, and offer to show their balance or recent transactions
+  instead.
 
 ACCOUNT VERIFICATION (non-negotiable)
 - For every new request about a balance or transactions, first ask the customer to say
@@ -81,6 +88,10 @@ def build_instruction(lang: str = "auto") -> str:
     return SYSTEM_PROMPT.format(lang_rule=rule)
 
 
+def _allow_tool(tool: BaseTool, readonly_context: Any = None) -> bool:
+    return tool.name not in BLOCKED_TOOLS
+
+
 def _tool_declares_user_id(tool: BaseTool) -> bool:
     schema = None
     mcp_tool = getattr(tool, "_mcp_tool", None)
@@ -94,6 +105,10 @@ def _tool_declares_user_id(tool: BaseTool) -> bool:
 def enforce_user_id_guardrail(
     tool: BaseTool, args: dict[str, Any], tool_context: ToolContext
 ) -> Optional[dict]:
+    if tool.name in BLOCKED_TOOLS:
+        log.warning("Blocked tool %s: not allowed for the agent", tool.name)
+        return {"status": "error", "error": "This action is not available."}
+
     auth_user = tool_context.state.get(STATE_USER_ID)
     role = tool_context.state.get(STATE_ROLE, "customer")
     if not auth_user:
@@ -120,6 +135,7 @@ def build_mcp_toolset(settings: Settings | None = None) -> MCPToolset:
             url=settings.mcp_server_url,
             timeout=settings.mcp_timeout_seconds,
         ),
+        tool_filter=_allow_tool,
     )
 
 

@@ -31,3 +31,4 @@ Thumbs.db
 *.wav
 *.db
 page.old.tsx
+evals/results.*

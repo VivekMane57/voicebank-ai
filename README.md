@@ -17,7 +17,7 @@
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure_Container_Apps-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
 
-[**Live Azure Demo**](https://voicebank-ui.livelyhill-10964d4e.centralindia.azurecontainerapps.io/) · [**3-Min Video Walkthrough**](#) <!-- [3-Min Video Walkthrough Link]: replace "#" -->
+[**Live Azure Demo**](https://voicebank-ui.livelyhill-10964d4e.centralindia.azurecontainerapps.io/) · [**Video Walkthrough**](https://youtu.be/sgDcaaIH7tQ)
 
 </div>
 
